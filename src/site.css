@@ -160,9 +160,11 @@ section.oque, section.jornada, section.compare, section.funcoes, section.cartoes
 .passo p { font-size: 1.15rem; color: var(--texto-suave); max-width: 40ch; }
 .no-passo { display: none; }
 
-.abas { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 28px; }
-.abas button { min-height: 46px; padding: 8px 20px; border-radius: 999px; border: 1px solid var(--ouro); background: transparent; color: var(--creme); font: 700 1rem/1.2 var(--f-texto); cursor: pointer; }
-.abas button[aria-selected="true"] { background: var(--ouro); color: var(--tinta); }
+/* abas em barra única: só a escolhida ganha preenchimento */
+.abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: min(100%, 520px); margin: 0 auto 28px; padding: 5px; border-radius: 16px; background: rgb(246 242 236 / .08); }
+.abas button { min-height: 46px; padding: 8px 6px; border: 0; border-radius: 12px; background: transparent; color: rgb(246 242 236 / .72); font: 700 .95rem/1.2 var(--f-texto); cursor: pointer; transition: background-color .25s, color .25s; }
+.abas button:hover { color: var(--creme); background: rgb(246 242 236 / .08); }
+.abas button[aria-selected="true"] { background: var(--creme); color: var(--tinta); box-shadow: 0 4px 14px rgb(0 0 0 / .35); }
 .painel-palco { position: relative; max-width: 1040px; margin-inline: auto; }
 .legenda { text-align: center; font-size: .95rem; margin: 18px 0 0; }
 
