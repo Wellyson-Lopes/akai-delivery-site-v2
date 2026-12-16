@@ -1,0 +1,263 @@
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Celular, Note, Telas } from "@/components/Molduras";
+import { CENAS, type Cena } from "@/lib/cenas";
+import { movimento } from "@/lib/env";
+import { useNaTela } from "@/lib/hooks";
+import { temVideo } from "@/lib/midia";
+import { cn } from "@/lib/utils";
+import { falar } from "./Topo";
+
+const PROVISORIA = 5; // segundos de uma cena sem o clipe final
+const emPe = matchMedia("(max-aspect-ratio: 1/1)").matches;
+
+/** undefined: procurando; null: sem clipe final */
+type Clipe = { src: string; inteiro: boolean } | null | undefined;
+
+async function procurar(cena: Cena): Promise<Clipe> {
+  if (!movimento) return null;
+  const vertical = `midia/filme/${cena.id}.mp4`;
+  const deitado = `midia/filme/${cena.id}-horizontal.mp4`;
+  const [primeiro, segundo] = emPe ? [vertical, deitado] : [deitado, vertical];
+  if (await temVideo(primeiro)) return { src: primeiro, inteiro: false };
+  if (await temVideo(segundo)) return { src: segundo, inteiro: true };
+  return null;
+}
+
+/** No celular em pé tenta a versão -vertical; se não existir, o navegador passa para a deitada. */
+const fontes = (src: string) => (
+  <>
+    {emPe && src.startsWith("midia/") && <source src={src.replace(".mp4", "-vertical.mp4")} type="video/mp4" />}
+    <source src={src} type="video/mp4" />
+  </>
+);
+
+function Fundo({ cena, ativa, pausado, t, soFundo }: { cena: Cena; ativa: boolean; pausado: boolean; t: number; soFundo?: boolean }) {
+  const p = cena.provisorio;
+  const ref = useRef<HTMLVideoElement>(null);
+  const video = "video" in p ? p.video : "aparelho" in p ? p.fundoVideo : undefined;
+
+  useEffect(() => {
+    if (ativa && !pausado) ref.current?.play().catch(() => {});
+    else ref.current?.pause();
+  }, [ativa, pausado]);
+
+  if ("aparelho" in p) {
+    const n = Math.min(Math.floor((t / PROVISORIA) * p.telas.length), p.telas.length - 1);
+    const telas = p.telas.map((nome) => ({ nome, alt: cena.onde }));
+    return (
+      <>
+        <div className="fundo apagado">
+          <img src={p.fundo} alt="" />
+          {video && movimento && (
+            <video ref={ref} muted loop playsInline preload="auto">
+              {fontes(video)}
+            </video>
+          )}
+        </div>
+        {soFundo ? null : p.aparelho === "celular" ? (
+          <Celular>
+            <Telas telas={telas} ativa={n} />
+          </Celular>
+        ) : (
+          <Note>
+            <Telas telas={telas} ativa={n} larga />
+          </Note>
+        )}
+      </>
+    );
+  }
+  if ("prato" in p) {
+    return (
+      <div className="fundo prato-cena">
+        <img src={`pratos/P${String(p.prato).padStart(2, "0")}.webp`} alt="" width={1000} height={1000} />
+      </div>
+    );
+  }
+  return (
+    <div className="fundo">
+      {"foto" in p && <img src={p.foto} alt="" />}
+      {video && movimento && (
+            <video ref={ref} muted loop playsInline preload="auto">
+              {fontes(video)}
+            </video>
+          )}
+      {video && !movimento && <img src="fotos/A01.webp" alt="" />}
+    </div>
+  );
+}
+
+export function Filme() {
+  const secao = useRef<HTMLElement>(null);
+  const videos = useRef<(HTMLVideoElement | null)[]>([]);
+  const visivel = useNaTela(secao, "-35% 0px");
+  const [cena, setCena] = useState(0);
+  const [anterior, setAnterior] = useState<number>();
+  const [t, setT] = useState(0);
+  const [pausado, setPausado] = useState(!movimento);
+  const [fim, setFim] = useState(false);
+  const [clipes, setClipes] = useState<Clipe[]>([]);
+  const espera = useRef(0);
+
+  const ultima = CENAS.length - 1;
+  const proxima = cena < ultima ? cena + 1 : undefined;
+  const clipe = clipes[cena];
+
+  // procura o clipe da cena atual e já deixa o próximo carregando
+  useEffect(() => {
+    [cena, cena + 1].forEach((i) => {
+      if (CENAS[i]) procurar(CENAS[i]).then((c) => setClipes((v) => (v[i] !== undefined ? v : Object.assign([...v], { [i]: c }))));
+    });
+  }, [cena]);
+
+  const ir = useCallback(
+    (i: number) => {
+      const alvo = Math.max(0, Math.min(ultima, i));
+      setAnterior(cena);
+      setCena(alvo);
+      setT(0);
+      setFim(false);
+      espera.current = 0;
+      const v = videos.current[alvo];
+      if (v) v.currentTime = 0;
+    },
+    [cena, ultima],
+  );
+
+  const roda = !pausado && visivel && !fim;
+
+  useEffect(() => {
+    const v = videos.current[cena];
+    videos.current.forEach((o, i) => i !== cena && o?.pause());
+    if (!v) return;
+    if (roda) v.play().catch((e: DOMException) => e.name === "NotAllowedError" && setPausado(true));
+    else v.pause();
+  }, [cena, roda, clipe]);
+
+  useEffect(() => {
+    if (!roda) return;
+    const id = setInterval(() => {
+      if (document.hidden || clipes[cena] === undefined) return;
+      const v = videos.current[cena];
+      const fimDaCena = v ? v.ended : t >= PROVISORIA;
+      if (!fimDaCena) {
+        setT(v ? v.currentTime : t + 0.1);
+        return;
+      }
+      if (cena === ultima) {
+        setFim(true);
+        return;
+      }
+      // segura o último quadro até o próximo clipe estar pronto (no máximo 2,5 s)
+      const p = videos.current[cena + 1];
+      if ((clipes[cena + 1] === undefined || (p && p.readyState < 3)) && espera.current < 25) {
+        espera.current += 1;
+        return;
+      }
+      ir(cena + 1);
+    }, 100);
+    return () => clearInterval(id);
+  }, [roda, cena, t, clipes, ir, ultima]);
+
+  const teclas = (e: KeyboardEvent) => {
+    if (e.key === "ArrowRight") ir(cena + 1);
+    if (e.key === "ArrowLeft") ir(cena - 1);
+  };
+
+  const atual = CENAS[cena];
+  const duracao = videos.current[cena]?.duration || PROVISORIA;
+  const fr = Math.min(t / duracao, 1);
+  const camadas = [...new Set([anterior, cena, proxima].filter((i): i is number => i !== undefined))];
+
+  return (
+    <section className={cn("filme", pausado && "parado")} id="inicio" ref={secao} aria-label="Filme: um pedido do começo ao fim" onKeyDown={teclas}>
+      <h1 className="so-leitor">O delivery do seu restaurante, com a sua cara.</h1>
+      {camadas.map((i) => {
+        const c = clipes[i];
+        const ativa = i === cena;
+        return (
+          <div key={i} className={cn("camada-filme", ativa ? "ativa" : i === anterior ? "saindo" : "esperando", c?.inteiro && "inteiro")} aria-hidden={!ativa}>
+            {(!c || c.inteiro) && <Fundo soFundo={!!c} cena={CENAS[i]} ativa={ativa && !c} pausado={!roda} t={ativa ? t : i < cena ? PROVISORIA : 0} />}
+            {c && (
+              <video
+                className="clipe-final"
+                ref={(el) => {
+                  videos.current[i] = el;
+                  return () => {
+                    videos.current[i] = null;
+                  };
+                }}
+                src={c.src}
+                muted
+                playsInline
+                preload="auto"
+              />
+            )}
+          </div>
+        );
+      })}
+
+      <div className="legenda-cena">
+        <span className="onde">{atual.onde}</span>
+        <p className={cn("titulo", cena === 0 && "grande")} key={cena}>
+          {atual.titulo}
+        </p>
+        <p>{atual.texto}</p>
+        {atual.nota && <p className="ressalva">{atual.nota}</p>}
+        {cena === 0 && !fim && (
+          <a className="botao" {...falar}>
+            Falar com a equipe
+          </a>
+        )}
+      </div>
+
+      {pausado && !fim && (
+        <button type="button" className="play-grande" onClick={() => setPausado(false)}>
+          Tocar o filme
+        </button>
+      )}
+
+      {fim && (
+        <div className="fim">
+          <p>Seu restaurante pode receber pedidos assim.</p>
+          <a className="botao" {...falar}>
+            Falar com a equipe
+          </a>
+          <a className="botao vazado" href="#o-que-e">
+            Conhecer o Akai
+          </a>
+          <button
+            type="button"
+            className="botao vazado"
+            onClick={() => {
+              ir(0);
+              setPausado(false);
+            }}
+          >
+            Ver de novo
+          </button>
+        </div>
+      )}
+
+      <div className="controles">
+        <div className="capitulos" role="group" aria-label="Cenas do filme">
+          {CENAS.map((c, i) => (
+            <button key={c.id} type="button" className="cap" aria-label={`Cena ${i + 1}: ${c.capitulo}`} title={c.capitulo} aria-current={i === cena || undefined} onClick={() => ir(i)}>
+              <i style={{ "--t": i < cena ? 1 : i === cena ? (pausado ? 1 : fr) : 0 } as CSSProperties} />
+            </button>
+          ))}
+        </div>
+        <div className="botoes">
+          <button type="button" className="ic voltar" aria-label="Cena anterior" disabled={cena === 0} onClick={() => ir(cena - 1)} />
+          <button type="button" className={cn("ic", pausado ? "tocar" : "pausar")} aria-label={pausado ? "Tocar" : "Pausar"} onClick={() => setPausado(!pausado)} />
+          <button type="button" className="ic avancar" aria-label="Próxima cena" disabled={cena === ultima} onClick={() => ir(cena + 1)} />
+          <span className="conta">
+            {cena + 1} de {CENAS.length}
+          </span>
+          <a className="pula" href="#pratos">
+            Pular filme
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
