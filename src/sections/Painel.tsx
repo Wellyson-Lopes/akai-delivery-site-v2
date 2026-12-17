@@ -9,9 +9,9 @@ import { BorderBeam } from "@/components/ui/border-beam";
 import { movimento } from "@/lib/env";
 import { useNaTela } from "@/lib/hooks";
 
-const pedidos = [1, 2, 3, 4].map((i) => ({ nome: `painel-pedidos-${i}`, alt: "Quadro de pedidos com novos pedidos chegando" }));
+const pedidos = [1, 2, 3, 4].map((i) => ({ nome: `painel-pedidos-${i}`, alt: "Quadro de pedidos do painel" }));
 const abas = [
-  { nome: "Pedidos chegando", telas: pedidos },
+  { nome: "Pedidos em movimento", telas: pedidos },
   { nome: "Visão geral", telas: [{ nome: "painel-visao-geral", alt: "Visão geral de vendas com dados de exemplo" }] },
   { nome: "Cardápio", telas: [{ nome: "painel-produtos", alt: "Lista de produtos do cardápio no painel" }] },
 ];
@@ -34,6 +34,13 @@ export function Painel() {
     const id = setInterval(() => !document.hidden && setN((v) => v + 1), 2200);
     return () => clearInterval(id);
   }, [visivel]);
+
+  const gravacao = useRef<HTMLVideoElement>(null);
+  // a gravação só roda com a seção na tela
+  useEffect(() => {
+    if (visivel) gravacao.current?.play().catch(() => {});
+    else gravacao.current?.pause();
+  }, [visivel, aba]);
 
   // o notebook abre conforme a rolagem
   useGSAP(
@@ -76,7 +83,11 @@ export function Painel() {
       <div className="painel-grade">
         <div className="painel-palco" id="tela-painel" role="tabpanel" aria-labelledby={`aba-${aba}`}>
           <Note extra={movimento && <BorderBeam size={120} duration={7} colorFrom="#C9A24D" colorTo="#C8102E" borderWidth={3} />}>
-            <Telas larga telas={abas[aba].telas} ativa={aba === 0 ? n % pedidos.length : 0} />
+            {aba === 0 && movimento ? (
+              <video ref={gravacao} className="tela-video" src="midia/videos/painel-pedidos.mp4" poster="telas/painel-pedidos-1.webp" muted loop playsInline preload="metadata" aria-label="Pedidos mudando de etapa no painel" />
+            ) : (
+              <Telas larga telas={abas[aba].telas} ativa={0} />
+            )}
           </Note>
         </div>
         <div className="chegando" aria-hidden="true">
