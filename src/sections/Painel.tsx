@@ -84,7 +84,7 @@ export function Painel() {
         <div className="painel-palco" id="tela-painel" role="tabpanel" aria-labelledby={`aba-${aba}`}>
           <Note extra={movimento && <BorderBeam size={120} duration={7} colorFrom="#C9A24D" colorTo="#C8102E" borderWidth={3} />}>
             {aba === 0 && movimento ? (
-              <video ref={gravacao} className="tela-video" src="midia/videos/painel-pedidos.mp4" poster="telas/painel-pedidos-1.webp" muted loop playsInline preload="metadata" aria-label="Pedidos mudando de etapa no painel" />
+              <video ref={gravacao} className="tela-video" src="midia/videos/painel-pedidos.mp4" poster="telas/painel-pedidos-1.webp" muted loop playsInline preload="none" aria-label="Pedidos mudando de etapa no painel" />
             ) : (
               <Telas larga telas={abas[aba].telas} ativa={0} />
             )}

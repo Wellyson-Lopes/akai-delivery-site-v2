@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Keyb
 import { Chamada, fraseDaCena } from "@/components/Chamada";
 import { Celular, Note, Telas } from "@/components/Molduras";
 import { CENAS, type Cena } from "@/lib/cenas";
-import { movimento } from "@/lib/env";
+import { estreito, movimento } from "@/lib/env";
 import { useNaTela } from "@/lib/hooks";
 import { temVideo } from "@/lib/midia";
 import { cn } from "@/lib/utils";
@@ -37,8 +37,9 @@ async function procurar(cena: Cena): Promise<Clipe> {
   const vertical = `midia/filme/${cena.id}.mp4`;
   const deitado = `midia/filme/${cena.id}-horizontal.mp4`;
   const [primeiro, segundo] = emPe ? [vertical, deitado] : [deitado, vertical];
-  if (await temVideo(primeiro)) return { src: primeiro, inteiro: false };
-  if (await temVideo(segundo)) return { src: segundo, inteiro: true };
+  const existe = async (src: string) => __CLIPES__.includes(src.slice("midia/filme/".length)) && (await temVideo(src));
+  if (await existe(primeiro)) return { src: primeiro, inteiro: false };
+  if (await existe(segundo)) return { src: segundo, inteiro: true };
   return null;
 }
 
@@ -78,8 +79,9 @@ function Fundo({ cena, ativa, pausado, t, soFundo }: { cena: Cena; ativa: boolea
       <>
         <div className="fundo apagado">
           <img src={p.fundo} alt="" />
-          {video && movimento && (
-            <video ref={ref} muted loop playsInline preload="auto">
+          {/* no celular o fundo fica só na foto: dois vídeos ao mesmo tempo travam aparelho simples */}
+          {video && movimento && !estreito && (
+            <video ref={ref} muted loop playsInline preload={ativa ? "auto" : "metadata"}>
               {fontes(video)}
             </video>
           )}
@@ -111,7 +113,7 @@ function Fundo({ cena, ativa, pausado, t, soFundo }: { cena: Cena; ativa: boolea
     <div className="fundo">
       {"foto" in p && <img src={p.foto} alt="" />}
       {video && movimento && (
-            <video ref={ref} muted loop playsInline preload="auto">
+            <video ref={ref} muted loop playsInline preload={ativa ? "auto" : "metadata"}>
               {fontes(video)}
             </video>
           )}
@@ -141,7 +143,8 @@ export function Filme() {
   }, []);
 
   const ultima = CENAS.length - 1;
-  const proxima = cena < ultima ? cena + 1 : undefined;
+  // a próxima cena só carrega depois da abertura, para não disputar com o primeiro vídeo
+  const proxima = !abrindo && cena < ultima ? cena + 1 : undefined;
   const clipe = clipes[cena];
 
   // procura o clipe da cena atual e já deixa o próximo carregando

@@ -271,7 +271,7 @@ section.oque, section.jornada, section.compare, section.funcoes, section.cartoes
 
 /* ---------- camada React ---------- */
 .esteira { padding-block: 6px; }
-.esteira .prato-gira { width: clamp(110px, 14vw, 190px); filter: drop-shadow(0 12px 10px var(--sombra)); }
+.esteira .prato-gira { width: clamp(110px, 14vw, 190px); }
 .leve .esteira .prato-gira { filter: none; }
 section.fome { min-height: 0; display: block; padding-block: clamp(64px, 9vw, 120px) clamp(96px, 11vw, 160px); }
 section.fome::after { content: none; }
@@ -319,7 +319,9 @@ section.fome::after { content: none; }
 .clipe-final, .fundo, .fundo > img, .fundo > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .camada-filme.inteiro .clipe-final { object-fit: contain; }
 .camada-filme.inteiro .fundo { filter: blur(18px) brightness(.5); }
-.fundo.apagado { filter: blur(6px) brightness(.45); }
+/* desfoque só na foto parada: aplicado em vídeo ele é recalculado a cada quadro e trava */
+.fundo.apagado > img { filter: blur(6px) brightness(.45); }
+.fundo.apagado > video { opacity: .4; }
 .ativa .fundo > img { animation: aproxima 10s linear both; }
 .parado .fundo > img, .leve .fundo > img { animation: none; }
 .prato-cena { display: grid; place-items: center; background: radial-gradient(circle at 50% 42%, var(--vermelho-fundo), var(--tinta) 68%); }
