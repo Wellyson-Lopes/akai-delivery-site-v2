@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { Chamada, fraseDaCena } from "@/components/Chamada";
 import { Celular, Note, Telas } from "@/components/Molduras";
 import { CENAS, type Cena } from "@/lib/cenas";
@@ -234,17 +234,35 @@ export function Filme() {
   const frase = fim ? undefined : fraseDaCena(atual.id);
   const camadas = [...new Set([anterior, cena, proxima].filter((i): i is number => i !== undefined))];
 
-  /** Toque ou clique na tela passa a cena; no terço da esquerda volta. Botões e links seguem com a função deles. */
+  // como nos Stories: tocar/clicar ou arrastar para o lado. Botões e links seguem com a função deles.
+  const gesto = useRef<{ x: number; y: number } | null>(null);
+  const arrastou = useRef(false);
+  const livre = (alvo: EventTarget) => !fim && !abrindo && !(alvo as HTMLElement).closest("a, button, .controles, .fim");
+  const passar = (d: 1 | -1) => (d === 1 && cena === ultima ? setFim(true) : trocar(cena + d));
+
+  const inicioDoGesto = (e: PointerEvent) => {
+    arrastou.current = false;
+    gesto.current = e.isPrimary && livre(e.target) ? { x: e.clientX, y: e.clientY } : null;
+  };
+  const fimDoGesto = (e: PointerEvent) => {
+    const g = gesto.current;
+    gesto.current = null;
+    if (!g) return;
+    const dx = e.clientX - g.x;
+    // arraste para o lado; rolar a página para baixo não conta
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(e.clientY - g.y)) return;
+    arrastou.current = true;
+    passar(dx < 0 ? 1 : -1);
+  };
   const tocarNaTela = (e: MouseEvent<HTMLElement>) => {
-    if (fim || abrindo || (e.target as HTMLElement).closest("a, button, .controles, .fim")) return;
+    // o clique que o mouse dispara no fim de um arraste não conta de novo
+    if (arrastou.current || !livre(e.target)) return;
     const r = e.currentTarget.getBoundingClientRect();
-    if (e.clientX - r.left < r.width * 0.3) trocar(cena - 1);
-    else if (cena === ultima) setFim(true);
-    else trocar(cena + 1);
+    passar(e.clientX - r.left < r.width * 0.3 ? -1 : 1);
   };
 
   return (
-    <section onClick={tocarNaTela} className={cn("filme", pausado && "parado")} id="inicio" ref={secao} aria-label="Filme: um pedido do começo ao fim" onKeyDown={teclas}>
+    <section onClick={tocarNaTela} onPointerDown={inicioDoGesto} onPointerUp={fimDoGesto} onDragStart={(e) => e.preventDefault()} className={cn("filme", pausado && "parado")} id="inicio" ref={secao} aria-label="Filme: um pedido do começo ao fim" onKeyDown={teclas}>
       <h1 className="so-leitor">O delivery do seu restaurante, com a sua cara.</h1>
       {camadas.map((i) => {
         const c = clipes[i];

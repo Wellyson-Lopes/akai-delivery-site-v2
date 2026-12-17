@@ -33,7 +33,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { overflow-x: clip; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; color-scheme: light; }
-button, a { touch-action: manipulation; }
+button, a { touch-action: pan-y pinch-zoom; }
 ::selection { background: var(--ouro); color: var(--tinta); }
 body { margin: 0; background: var(--creme); color: var(--tinta); font: 500 1.0625rem/1.6 var(--f-texto); }
 img, video, svg { display: block; max-width: 100%; }
