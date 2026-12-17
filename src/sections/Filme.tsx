@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { Chamada, fraseDaCena } from "@/components/Chamada";
 import { Celular, Note, Telas } from "@/components/Molduras";
 import { CENAS, type Cena } from "@/lib/cenas";
@@ -234,8 +234,17 @@ export function Filme() {
   const frase = fim ? undefined : fraseDaCena(atual.id);
   const camadas = [...new Set([anterior, cena, proxima].filter((i): i is number => i !== undefined))];
 
+  /** Toque ou clique na tela passa a cena; no terço da esquerda volta. Botões e links seguem com a função deles. */
+  const tocarNaTela = (e: MouseEvent<HTMLElement>) => {
+    if (fim || abrindo || (e.target as HTMLElement).closest("a, button, .controles, .fim")) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    if (e.clientX - r.left < r.width * 0.3) trocar(cena - 1);
+    else if (cena === ultima) setFim(true);
+    else trocar(cena + 1);
+  };
+
   return (
-    <section className={cn("filme", pausado && "parado")} id="inicio" ref={secao} aria-label="Filme: um pedido do começo ao fim" onKeyDown={teclas}>
+    <section onClick={tocarNaTela} className={cn("filme", pausado && "parado")} id="inicio" ref={secao} aria-label="Filme: um pedido do começo ao fim" onKeyDown={teclas}>
       <h1 className="so-leitor">O delivery do seu restaurante, com a sua cara.</h1>
       {camadas.map((i) => {
         const c = clipes[i];

@@ -379,6 +379,8 @@ section.fome::after { content: none; }
 .chamada { position: absolute; z-index: 3; inset: 0; pointer-events: none; overflow: hidden; }
 /* nas apresentações do sistema, o texto e a fita passam por trás do aparelho */
 .camada-filme > .chamada { z-index: 1; }
+/* a tela toda é tocável; sem o destaque azul do toque nem seleção de texto em toques seguidos */
+.filme { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .chamada-passo { position: absolute; left: 0; right: 0; top: 96px; display: flex; flex-direction: column; }
 .chamada-passo.meio-direita, .chamada-passo.meio-esquerda, .chamada-passo.meio-centro { top: max(96px, 27%); }
 .chamada-bloco { width: min(90%, 540px); margin-inline: auto; rotate: -4deg; text-align: center; animation: flutua 5s ease-in-out infinite; }
