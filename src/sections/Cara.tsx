@@ -4,10 +4,10 @@ import { useRef } from "react";
 import { Celular, Telas } from "@/components/Molduras";
 
 const exemplos = [
-  ["tema-noite", "Exemplo de loja em tema escuro", "Noite e dourado"],
-  ["loja-inicio", "Loja no padrão Akai", "Vermelho Akai"],
-  ["tema-verde", "Exemplo de loja em tons de verde", "Verde bambu"],
-  ["tema-laranja", "Exemplo de loja em tons de laranja", "Laranja da wok"],
+  ["akai-cel-1", "Loja no modelo Akai, claro com vermelho", "Modelo Akai"],
+  ["japones-cel-1", "Loja no modelo japonês, escuro com vermelho e ouro", "Modelo japonês"],
+  ["chines-cel-1", "Loja no modelo chinês, amarelo e vermelho", "Modelo chinês"],
+  ["tema-verde", "Loja no modelo Akai em tons de verde", "Verde bambu"],
 ] as const;
 
 export function Cara() {
@@ -21,6 +21,20 @@ export function Cara() {
           rotation: (i: number) => (i - 1.5) * 12,
           ease: "none",
           scrollTrigger: { trigger: ".leque", start: "top 90%", end: "top 25%", scrub: 0.8 },
+        });
+      });
+      // no celular os aparelhos sobem e se endireitam, um depois do outro, conforme a rolagem
+      gsap.matchMedia().add("(prefers-reduced-motion: no-preference) and (max-width: 900px)", () => {
+        gsap.utils.toArray<HTMLElement>(".leque figure").forEach((el, i) => {
+          gsap.from(el, {
+            y: 90,
+            x: i % 2 ? 40 : -40,
+            rotation: i % 2 ? 9 : -9,
+            opacity: 0.2,
+            scale: 0.92,
+            ease: "none",
+            scrollTrigger: { trigger: el, start: "top 98%", end: "top 55%", scrub: 0.6 },
+          });
         });
       });
     },
