@@ -11,6 +11,7 @@ import { Contato, Rodape } from "./sections/Contato";
 import { Filme } from "./sections/Filme";
 import { Funcoes } from "./sections/Funcoes";
 import { Esteira, OQue } from "./sections/OQue";
+import { Modelos } from "./sections/Modelos";
 import { Painel } from "./sections/Painel";
 import { PorQue } from "./sections/PorQue";
 import { Topo } from "./sections/Topo";
@@ -65,6 +66,7 @@ export default function App() {
         <Painel />
         <Compare />
         <Cara />
+        <Modelos />
         <Cartoes />
         <Funcoes />
         <Contato />
